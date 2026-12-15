@@ -1,0 +1,11 @@
+add_library(ur_sensor STATIC io/kwr_client.cpp)
+target_compile_features(ur_sensor PUBLIC cxx_std_20)
+target_include_directories(ur_sensor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ur_sensor PUBLIC ur_wire ur_log Eigen3::Eigen)
+
+if(BUILD_TESTING)
+  add_executable(sensor_check ../../tests/sensor_check.cpp)
+  target_link_libraries(sensor_check PRIVATE ur_sensor)
+  add_test(NAME sensor_loopback COMMAND sensor_check)
+  set_tests_properties(sensor_loopback PROPERTIES TIMEOUT 10)
+endif()

@@ -1,0 +1,12 @@
+/build*/
+/runs/
+/local/
+/config/*.local.*
+/tp/*.script
+__pycache__/
+*.pyc
+*.tlog
+*.jsonl
+*.urp
+*.installation
+.env

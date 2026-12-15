@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UR10e Lite · 实验经验库</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f5;color:#142c35;font:16px/1.7 system-ui,"Noto Sans CJK SC",sans-serif}
+main{max-width:970px;margin:auto;padding:32px 20px 72px}
+header{border-top:4px solid #127862;padding:20px 0}
+h1{margin:4px 0;font-size:clamp(27px,5vw,38px);line-height:1.35;letter-spacing:-.03em}
+p{color:#48616a;margin:6px 0}
+b,dt,a,code{color:#126b59}
+b{font:700 13px/1.3 monospace;letter-spacing:.12em}
+nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 0}
+input,button,select{background:white;border:1px solid #b2c4c7;padding:10px 14px;border-radius:8px;color:inherit;font:inherit;min-width:0}
+input{flex:1 1 300px}
+button{background:#126b59;color:white;cursor:pointer;border-color:transparent}
+output{font-variant-numeric:tabular-nums;color:#435d69}
+details{margin:10px 0;border-radius:9px;border:1px solid #d5dfdf;background:white}
+details[open]{border-color:#6da89c}
+summary{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#f0f8f5}
+summary::after{content:"+";font:22px monospace;color:#126b59}
+details[open] summary::after{content:"−"}
+code{min-width:3em;text-align:center;background:#e2f2eb;border-radius:4px;padding:2px 5px;font:600 14px/1.6 monospace}
+small{margin-left:auto;white-space:nowrap;color:#526976}
+dl{display:grid;grid-template-columns:7em 1fr;gap:10px;margin:0 18px;padding:18px 0 10px;border-top:1px solid #d5dfdf}
+dt{font-weight:600}
+dd{margin:0;overflow-wrap:anywhere}
+a{display:inline-block;margin:0 18px 16px;font-size:14px}
+@media(max-width:650px){main{padding:14px}input{flex-basis:100%}select{flex:1}output{font-size:14px}
+summary{gap:10px;padding:14px 10px}strong{flex:1}small{display:none}dl{display:block}dt{margin:0 0 4px}dd{margin-bottom:10px}}
+</style>
+<main>
+<header>
+<b>UR10e LITE &nbsp; / &nbsp; FIELD NOTES</b>
+<h1>UR10e 实验经验库</h1>
+<p>按现象检索，展开查看排查与核对步骤。<br>历史经验需结合当前设备与版本复核。</p>
+</header>
+<nav aria-label="筛选实验记录">
+<input id="q" type="search" aria-label="搜索关键词" placeholder="搜索现象或报码，如 RTDE 断帧">
+<select id="topic" aria-label="按主题筛选"><option value="">全部主题</option><option>通信与时序</option><option>程序与会话</option><option>记录与分析</option><option>规划与回程</option><option>标定与测量</option><option>控制与诊断</option></select>
+<button type="button" id="clear">重置</button>
+<output id="count" aria-live="polite"></output>
+</nav>
+<p id="empty" hidden>没有匹配的条目。请减少关键词或更换主题。</p>
+<details id="01" data-stage="通信与时序" data-keywords="KWR75 stale_chunk overflow freshness 超时 积压 断帧 首包 Play 卡住"><summary><code>01</code><strong>等待 TP 回连时，首批传感器数据已经过期</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>等待反向连接期间，应用可能暂停收包。即使设备一直发送，早到的数据也会在内核队列里变旧。</dd><dt>处理方法</dt><dd>等待期间继续接收并记录两路数据，保留原有新鲜度检查。</dd><dt>怎样核对</dt><dd>在回环中只延迟回连，比较 RTDE 和 KWR 的内核到达时间、应用读取时间与首拍帧龄。</dd></dl><a href="#01">定位到本条 #01</a></details>
+<details id="X2" data-stage="程序与会话" data-keywords="STOPPED play_close_failed TP 没停 收尾 Home"><summary><code>X2</code><strong>停止有 ACK，Dashboard 仍显示 PLAYING</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>指令的接收方已经应答，示教器程序仍可能处于其他代码段。停止运动、程序退出和到达目标各有证据。</dd><dt>处理方法</dt><dd>把停止请求、协议应答、程序状态和实际关节读回分别记录。</dd><dt>怎样核对</dt><dd>在同一会话的时间线上标出最后一条请求、ACK 和最终 programState。只有应答时保留程序状态未知。</dd></dl><a href="#X2">定位到本条 #X2</a></details>
+<details id="P2" data-stage="程序与会话" data-keywords="URScript Save All TP 程序缓存 部署 版本"><summary><code>P2</code><strong>更新了脚本，示教器仍执行旧内容</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>PolyScope 工程可以缓存脚本文本。外部脚本、工程引用路径、缓存或另存时生成的同名文件可能不一致。</dd><dt>处理方法</dt><dd>把源脚本与导出文件分目录保存。对控制柜读回副本解析 .urp，核对引用路径和 cachedContents。</dd><dt>怎样核对</dt><dd>逐字节比较预期脚本与读回脚本，再比较解码后的缓存。记录运行时版本标识，区分安装内容和已加载内容。</dd></dl><a href="#P2">定位到本条 #P2</a></details>
+<details id="02" data-stage="通信与时序" data-keywords="first tick 冷启动 卡顿 预热 metadata"><summary><code>02</code><strong>第一拍明显慢，后续周期正常</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>首次初始化、延迟加载和创建记录文件可能集中在实时循环第一拍，整段平均值会掩盖异常。</dd><dt>处理方法</dt><dd>先准备固定资源和元数据，把首次使用的开销移出周期任务。</dd><dt>怎样核对</dt><dd>用单调时钟单列首拍各步骤耗时，对照同进程后续拍和新进程首次运行。</dd></dl><a href="#02">定位到本条 #02</a></details>
+<details id="03" data-stage="记录与分析" data-keywords="fsync write 热路径 ENOSPC 磁盘 日志 记录 卡顿"><summary><code>03</code><strong>记录一开，控制周期偶发长间隔</strong><small>记录与分析</small></summary><dl><dt>原因与线索</dt><dd>同步刷盘、编码和全量复核可能阻塞控制线程。存储吞吐充足也可能出现尾延迟。</dd><dt>处理方法</dt><dd>用有界队列把写盘移到单独线程，记录队列丢失、写失败和收尾未写字节。</dd><dt>怎样核对</dt><dd>在离线测试中拖慢写盘，检查控制拍间隔、落盘序号与缺失计数，再核对写满错误。</dd></dl><a href="#03">定位到本条 #03</a></details>
+<details id="04" data-stage="程序与会话" data-keywords="ARM reload Dashboard STOP 超时"><summary><code>04</code><strong>程序进入就绪后，收发意外停顿</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>有些记录中运动窗口与再次加载 TP 文件重叠。只看超时码无法判定根因。</dd><dt>处理方法</dt><dd>把程序装载和文件核对放在会话准备阶段，执行期间单独记录控制柜状态变化。</dd><dt>怎样核对</dt><dd>对齐加载开始、加载结束、最后有效包和停顿时刻，检查无重载的对照记录。</dd></dl><a href="#04">定位到本条 #04</a></details>
+<details id="05" data-stage="程序与会话" data-keywords="watchdog watcher socket RTDE reconnect 重连 断流"><summary><code>05</code><strong>断线后监控程序反复处理同一事件</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>旧事件仍在队列或文件中时，监控程序可能把它重复解释为新故障。</dd><dt>处理方法</dt><dd>按会话与事件编号跟踪处理状态，记录连接持有人和首次断开原因。</dd><dt>怎样核对</dt><dd>用同一份离线事件连续输入两次，检查处理次数，再输入新会话的不同事件验证没有误丢。</dd></dl><a href="#05">定位到本条 #05</a></details>
+<details id="P1" data-stage="通信与时序" data-keywords="频率 1kHz 500Hz 帧率 KWR75 first-use"><summary><code>P1</code><strong>传感器采样率被当成机器人执行频率</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>KWR 的输出、主机调用、RTDE 更新和指令回显有独立时钟。同一条机器人状态可能被读取多次。</dd><dt>处理方法</dt><dd>对每路数据按源时间戳和唯一序号去重，分列生产、接收、首次使用和回显的频率。</dd><dt>怎样核对</dt><dd>在相同时间窗内报告各路唯一帧数及窗口长度。等间隔源数据可用相邻首末帧间的间隔数除以时长复核。</dd></dl><a href="#P1">定位到本条 #P1</a></details>
+<details id="X8" data-stage="通信与时序" data-keywords="Play 内存 分配 mlockall 实时"><summary><code>X8</code><strong>启用内存锁页后初始化出现 bad_alloc</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>锁页额度和可分配内存是不同约束。启用锁页后继续申请大块内存可能失败。</dd><dt>处理方法</dt><dd>保留分配失败的调用点，区分锁页前后分配，提前计算并准备固定大小的缓冲区。</dd><dt>怎样核对</dt><dd>在离线进程中检查锁页额度、已锁内存和每次申请大小，核对失败是否随内存策略改变。</dd></dl><a href="#X8">定位到本条 #X8</a></details>
+<details id="06" data-stage="程序与会话" data-keywords="锁存 机器人不动 收尾 历史事件"><summary><code>06</code><strong>任务已结束，界面仍保留旧 STOP</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>持久化停令如果缺少任务标识和生命周期，显示层很难区分旧记录与当前有效停令。</dd><dt>处理方法</dt><dd>把停令来源、会话、创建时间和状态变更一并保存。保持有效停令，不因记录较旧自动解除。</dd><dt>怎样核对</dt><dd>离线重放两个会话的事件，核对界面显示的来源，验证旧完成记录不能覆盖当前 STOP。</dd></dl><a href="#06">定位到本条 #06</a></details>
+<details id="X1" data-stage="程序与会话" data-keywords="ctrl+c USER STOP SIGTERM"><summary><code>X1</code><strong>终端信号被记成操作者主动停止</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>进程收到 SIGINT 只能证明信号到达。终端、父进程或管理程序都可能是来源。</dd><dt>处理方法</dt><dd>收到停止信号立即按停止路径处理。将信号类型和发起来源分开记录，未知来源留空或标为未知。</dd><dt>怎样核对</dt><dd>向假设备进程提供不同来源的停止事件，核对处置一致、来源标记与证据相符。</dd></dl><a href="#X1">定位到本条 #X1</a></details>
+<details id="G1" data-stage="程序与会话" data-keywords="did not connect Compile Error 连接超时 越界 RTDE"><summary><code>G1</code><strong>主机等待 TP 连接超时</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>示教器脚本可能在创建连接前就因编译或索引越界退出。主机超时只能定位到尚未回连。</dd><dt>处理方法</dt><dd>按程序名和时间查控制柜当前与历史日志，保留原始错误、时间和可见行号。另列主机与 Dashboard 时间线。</dd><dt>怎样核对</dt><dd>在离线日志中定位首条相关错误，确认它与连接尝试的先后。缺控制柜日志时把故障位置留作未知。</dd></dl><a href="#G1">定位到本条 #G1</a></details>
+<details id="G2" data-stage="程序与会话" data-keywords="entry 拦截 容差 TP"><summary><code>G2</code><strong>起点姿态正确，旧程序仍拒绝进入</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>旧脚本可能把固定 Home 姿态用作所有任务的起点要求，或沿用另一套工具坐标。</dd><dt>处理方法</dt><dd>查该版本协议原因码的定义，核对起点、回程目标、使用的 TCP 与适用任务。</dd><dt>怎样核对</dt><dd>用同一条起始读回分别复算起点差和 Home 目标差，定位触发拒绝的具体比较项。</dd></dl><a href="#G2">定位到本条 #G2</a></details>
+<details id="G3" data-stage="程序与会话" data-keywords="握手 ACK 校验 读回 包号"><summary><code>G3</code><strong>收到 READY，主机仍反复等待</strong><small>程序与会话</small></summary><dl><dt>原因与线索</dt><dd>旧会话的回显、当前确认与额外业务条件可能在同一状态字段里混用。</dd><dt>处理方法</dt><dd>按当前会话和包序号识别新回显，分别列出连接、程序运行、静止与工具配置等状态。</dd><dt>怎样核对</dt><dd>在假设备回环中先提供一次上一会话的 READY，再提供本会话的确认，核对状态转移。</dd></dl><a href="#G3">定位到本条 #G3</a></details>
+<details id="11" data-stage="规划与回程" data-keywords="退离 拒绝 几何 FCL 碰撞"><summary><code>11</code><strong>模型判定路径相交，回程规划失败</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>碰撞网格、工具姿态、标定或场景位置不一致可能改变预测结果。预测相交不证明现场已有接触。</dd><dt>处理方法</dt><dd>保存相交连杆、几何来源和发生相交时的关节角，在离线规划中复核整段路径。</dd><dt>怎样核对</dt><dd>固定原关节序列，每次只替换一个模型输入，比较首次相交位置与对应连杆。</dd></dl><a href="#11">定位到本条 #11</a></details>
+<details id="X3" data-stage="规划与回程" data-keywords="movej 轴速 停机 规划"><summary><code>X3</code><strong>回程时出现超速记录或保护停</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>模型轴速异常和控制柜保护事件可能来自不同运行，不能把其中一条直接作为另一条的原因。</dd><dt>处理方法</dt><dd>保留当次速度请求和实际关节速度，并单独关联控制柜事件与故障码。</dd><dt>怎样核对</dt><dd>按同一运行和时钟比较各轴峰值、事件前后速度和故障时刻。缺实测速度时只报告模型结果。</dd></dl><a href="#X3">定位到本条 #X3</a></details>
+<details id="X4" data-stage="规划与回程" data-keywords="Home 噪声 home_unverified 微抖"><summary><code>X4</code><strong>回程终点因一帧微抖被判异常</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>仿真终点的精确零速判据容易受实测量化和采样抖动影响。单帧也无法说明持续运动。</dd><dt>处理方法</dt><dd>分开保存位置误差和速度观测，区分静止窗口与在途样本，明确各自的判定依据。</dd><dt>怎样核对</dt><dd>从独立读回中列出六轴位置偏差和末段速度变化，比较异常帧前后的趋势。</dd></dl><a href="#X4">定位到本条 #X4</a></details>
+<details id="X9" data-stage="规划与回程" data-keywords="Home 超时 六轴 回显"><summary><code>X9</code><strong>Home 指令已应答，到位仍未确认</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>应答只对应协议阶段。关节可能还在运动，或者回程后的实际位置没有被保存。</dd><dt>处理方法</dt><dd>独立读回末端六个关节角，按同一目标逐轴核对，记录最大偏差与对应关节。</dd><dt>怎样核对</dt><dd>回放一条提前 ACK 且关节尚未到达的记录，确认缺失最终读回时不会判到位。</dd></dl><a href="#X9">定位到本条 #X9</a></details>
+<details id="X15" data-stage="规划与回程" data-keywords="unload 退离 false 卸载 力传感器"><summary><code>X15</code><strong>已经回到 Home，卸载状态仍然未知</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>最终姿态无法还原抬离时刻的接触力，传感器缺样也可能被汇总成布尔假值。</dd><dt>处理方法</dt><dd>分别记录触发、抬离位移、同期 KWR 卸载和最终关节位置。把缺测列为未知。</dd><dt>怎样核对</dt><dd>在已有记录中对齐位移和力的时间窗，检查各自是否有有效样本，并测试删去一段力记录后的报告。</dd></dl><a href="#X15">定位到本条 #X15</a></details>
+<details id="12" data-stage="规划与回程" data-keywords="竖直 倾斜 夹具 回家"><summary><code>12</code><strong>不同模块对 Home 姿态的定义不一致</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>工具更换或配置迁移后，夹具文件、脚本和主机可能仍引用不同的目标。</dd><dt>处理方法</dt><dd>以当前配置中的关节目标为共同来源，注明工具定义和参考系，旧配置仅用于历史对照。</dd><dt>怎样核对</dt><dd>逐轴比较各模块读取的目标，再用同一运动学和 TCP 核对正解姿态。</dd></dl><a href="#12">定位到本条 #12</a></details>
+<details id="X5" data-stage="标定与测量" data-keywords="工具偏置 TCP 标定 球头"><summary><code>X5</code><strong>TCP 配置匹配，球心仍有偏差</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>控制柜报告的是已配置的工具偏移。实际装配、接触球半径和球心定义仍可能有误差。</dd><dt>处理方法</dt><dd>保留原 TCP 读回，用已有多姿态标定点核对球心偏移，并区分绝对高度和同姿态差分。</dd><dt>怎样核对</dt><dd>用未参与拟合的姿态计算球心残差，检查误差是否随工具旋转改变。</dd></dl><a href="#X5">定位到本条 #X5</a></details>
+<details id="07" data-stage="标定与测量" data-keywords="KWR Fz 50Hz 混叠 频闪 零漂"><summary><code>07</code><strong>零点偏置随取样时刻变化</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>等间隔抽样若总落在周期干扰的相同相位，交流成分会看起来像固定偏置。例如每隔半秒抽一次恰好跨过 25 个 50 Hz 周期。</dd><dt>处理方法</dt><dd>保留连续空载序列和原始时间戳，检查频谱及分相位均值。</dd><dt>怎样核对</dt><dd>在同一记录上平移抽样起点，比较各组均值与整段均值，明确漂移与混叠的区别。</dd></dl><a href="#07">定位到本条 #07</a></details>
+<details id="08" data-stage="标定与测量" data-keywords="坐标变换 方向 符号 投影 KWR"><summary><code>08</code><strong>工具转动后力或力矩分量符号异常</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>基座与工具坐标混用、变换方向颠倒，或力矩参考点不同，都可能使投影出错。</dd><dt>处理方法</dt><dd>标明输入输出坐标系、旋转方向和力矩参考点。先在离线数据上用单轴已知向量检查。</dd><dt>怎样核对</dt><dd>逐轴测试正负方向和往返变换。移动力矩参考点时另验力臂叉乘项的符号。</dd></dl><a href="#08">定位到本条 #08</a></details>
+<details id="X10" data-stage="标定与测量" data-keywords="TCP 对齐 未到位 姿态"><summary><code>X10</code><strong>姿态对齐过程中提前报终点误差</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>请求已经更新，但读取的姿态仍在过渡阶段。把途中样本与最终目标比较会夸大终点误差。</dd><dt>处理方法</dt><dd>按进入、移动、到达三个阶段保存参考与实际姿态，用独立末端读回核对终点。</dd><dt>怎样核对</dt><dd>对齐各阶段时间戳，确认报告使用的是到达后的读数。没有到达证据时保留未确认。</dd></dl><a href="#X10">定位到本条 #X10</a></details>
+<details id="G4" data-stage="标定与测量" data-keywords="search 触面 判停 力保护"><summary><code>G4</code><strong>找面停止，记录里却没有预期的保护事件</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>历史任务可能有独立的阶段结束条件。只看力峰值无法分辨任务退出、传感器异常和设备保护。</dd><dt>处理方法</dt><dd>查明实际退出分支，分列任务条件、数据状态和设备事件，保留各自配置来源。</dd><dt>怎样核对</dt><dd>读取同一拍的阶段名、退出码、KWR 与控制柜状态，核对报告能否还原触发顺序。</dd></dl><a href="#G4">定位到本条 #G4</a></details>
+<details id="X6" data-stage="标定与测量" data-keywords="相机 三角化 误配 标定 视觉"><summary><code>X6</code><strong>相机标定误差小，目标孔位却错了一排</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>规则阵列有重复结构，一致的错位配对也可能给出很小的拟合残差。</dd><dt>处理方法</dt><dd>在原片上标明可辨识的锚点、孔号与方向，分开保存拟合点、独立留出点和遮挡点。</dd><dt>怎样核对</dt><dd>在两个机位上分别回投影独立留出点，比较行列号和实际距离误差。未拍到的点标为缺失。</dd></dl><a href="#X6">定位到本条 #X6</a></details>
+<details id="09" data-stage="控制与诊断" data-keywords="warm start 冷启动 退离 方向 speedj"><summary><code>09</code><strong>阶段切换后首拍请求方向偏离预期</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>求解器历史状态若重置为默认值，可能与上一阶段的实际末态不连续，影响第一拍方向。</dd><dt>处理方法</dt><dd>保存切换前末态、初始化来源和切换后首拍请求，检查未初始化分支。</dd><dt>怎样核对</dt><dd>固定同一帧输入，离线只改变初值，比较两次请求向量及与期望方向的夹角。</dd></dl><a href="#09">定位到本条 #09</a></details>
+<details id="10" data-stage="控制与诊断" data-keywords="截断 限幅 残差 平台 饱和"><summary><code>10</code><strong>观察到残差平台，怀疑某处仍在截断</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>历史过滤器、日志显示范围和控制器实际读取值可能不同。文件中留有旧常数不能证明该路径正在执行。</dd><dt>处理方法</dt><dd>沿当前版本的数据流检查原始输入、变换结果、记录值与最终消费值。</dd><dt>怎样核对</dt><dd>用离线递增输入逐级比较各通道，找出第一个不再变化的位置，并核对是否仅显示受限。</dd></dl><a href="#10">定位到本条 #10</a></details>
+<details id="X11" data-stage="控制与诊断" data-keywords="低载 触面 法向 首拍 接触"><summary><code>X11</code><strong>切入工作段时法向突然跳变</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>低载首帧可能覆盖了前一阶段有效的方向参考。小幅噪声在接近零的向量归一化后可能变得显著。</dd><dt>处理方法</dt><dd>标明每拍法向来源、采样时间和有效性，分开比较首次受力、稳定接触和工作起点。</dd><dt>怎样核对</dt><dd>离线读取切换前后连续样本，比较归一化前向量长度、方向变化与参考更新时间。</dd></dl><a href="#X11">定位到本条 #X11</a></details>
+<details id="X7" data-stage="规划与回程" data-keywords="轨迹 八字 origin 球心 figure-eight"><summary><code>X7</code><strong>八字图形正确，整条轨迹却平移了</strong><small>规划与回程</small></summary><dl><dt>原因与线索</dt><dd>把下探起点当作轨迹中心，或未区分工具球心和 TCP，都会引入整体平移。</dd><dt>处理方法</dt><dd>分别定义接近点、曲线原点及工具偏移。统一坐标系后计算期望的第一个工作点。</dd><dt>怎样核对</dt><dd>离线比较工作首点、过中心点和闭合点，核对偏差是固定平移还是随姿态变化。</dd></dl><a href="#X7">定位到本条 #X7</a></details>
+<details id="13" data-stage="控制与诊断" data-keywords="粘滑 摩擦 stick-slip 起步 力摆"><summary><code>13</code><strong>低速起步时力出现摆动</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>关节粘滑可能参与起步瞬态。请求突变、测量延迟也会产生相似曲线。</dd><dt>处理方法</dt><dd>分别按控制接口整理记录，将速度请求、实际速度、关节电流与 KWR 放到同一时间轴。</dd><dt>怎样核对</dt><dd>比较力摆、实际起动和电流变化的顺序。仅凭波形相似不能确认粘滑是唯一原因。</dd></dl><a href="#13">定位到本条 #13</a></details>
+<details id="14" data-stage="控制与诊断" data-keywords="回程 松手 托住 恢复 延迟"><summary><code>14</code><strong>撤力后回正很慢</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>等待、保持和实际运动时间可能叠加。只有最终回正时长，难以判断慢在控制请求还是执行。</dd><dt>处理方法</dt><dd>分别标出撤力、首个回转请求、首次实际回转和进入目标范围的时刻。</dd><dt>怎样核对</dt><dd>分别统计请求前等待与实际回程耗时，单列撤力前已在目标范围内的样本。缺撤力记录时不估算人体松手时刻。</dd></dl><a href="#14">定位到本条 #14</a></details>
+<details id="15" data-stage="控制与诊断" data-keywords="换向 摩擦 误让 误报"><summary><code>15</code><strong>无人推动时换向也出现让位</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>换向时残差变化可能来自摩擦、模型或信号延迟。越过判据本身无法证明有人施力。</dd><dt>处理方法</dt><dd>先取确认无外部推动的同类记录，按换向窗和稳定速度段分组。</dd><dt>怎样核对</dt><dd>比较两个时段的残差分布和误报率，同步检查实际速度。更换观测来源后重新建立对照。</dd></dl><a href="#15">定位到本条 #15</a></details>
+<details id="16" data-stage="控制与诊断" data-keywords="手力 available NaN 工具 推力"><summary><code>16</code><strong>手力通道常为零，或输出频繁缺失</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>记录器可能把 NaN、缺字段或旧帧写成零。多个接触作用在同一方向时，即便读数有效也可能无法单独区分。</dd><dt>处理方法</dt><dd>保留可用标记、源时间和原始分量，分开汇总缺测、重复使用与真实零值。</dd><dt>怎样核对</dt><dd>在离线样本中分别构造缺字段、零、无效值与重复帧。缺独立参考时不推断各接触点贡献。</dd></dl><a href="#16">定位到本条 #16</a></details>
+<details id="17" data-stage="通信与时序" data-keywords="speedj 滤波 KWR ACK 实际"><summary><code>17</code><strong>回显很快，实际响应和力信号仍有延迟</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>回显时刻描述协议进度。实际运动还受执行环节影响，滤波延迟也可能随频率变化。</dd><dt>处理方法</dt><dd>把请求、回显和实际运动按包序及可对齐的时钟分列。比较同源原始与滤后力信号。</dd><dt>怎样核对</dt><dd>先核对时间基准，再按频段估算相位差。分别报告数据对齐误差和运动响应延迟。</dd></dl><a href="#17">定位到本条 #17</a></details>
+<details id="X12" data-stage="控制与诊断" data-keywords="求解器 QP 故障码 控制器"><summary><code>X12</code><strong>求解器报错，却找不到对应设备事件</strong><small>控制与诊断</small></summary><dl><dt>原因与线索</dt><dd>求解状态与控制柜状态可能使用相同数字编码，两者来自不同模块。</dd><dt>处理方法</dt><dd>保存失败拍输入、求解返回值及独立的控制柜状态，标明代码所属模块。</dd><dt>怎样核对</dt><dd>用末帧原输入离线复算，核对约束与结果。保留各次失败，无法复现时记录缺失的状态。</dd></dl><a href="#X12">定位到本条 #X12</a></details>
+<details id="X13" data-stage="标定与测量" data-keywords="Home 基线 tare 去皮 等待"><summary><code>X13</code><strong>下一轮一直等基线，或沿用了旧去皮值</strong><small>标定与测量</small></summary><dl><dt>原因与线索</dt><dd>上一次回程结果尚未确认，或去皮记录没有时间与姿态信息，都会让基线身份不清。</dd><dt>处理方法</dt><dd>给每份参考值记录实际姿态、采样区间和对应任务，区分新采与复用。</dd><dt>怎样核对</dt><dd>按时间核对回程末态和下一轮参考来源，用同姿态空载片段检查残差。</dd></dl><a href="#X13">定位到本条 #X13</a></details>
+<details id="G5" data-stage="通信与时序" data-keywords="KWR75 断流 stale 新鲜度 缺帧 内核 收包 帧龄"><summary><code>G5</code><strong>运行或收尾时出现断帧和数据过期</strong><small>通信与时序</small></summary><dl><dt>原因与线索</dt><dd>数据可能根本没有到达，也可能已经进入内核但应用读取过迟。单看应用时间无法判断。</dd><dt>处理方法</dt><dd>保留源序号、内核到达和应用读取时间，分开检查 RTDE 与 KWR。数据失效时保留原故障。</dd><dt>怎样核对</dt><dd>按路比较相邻到达间隔和读取滞后，缺内核时间时说明无法区分。检查收尾是否复用了陈旧帧。</dd></dl><a href="#G5">定位到本条 #G5</a></details>
+<details id="X14" data-stage="记录与分析" data-keywords="CSV schema ACK 没帧 数据回放"><summary><code>X14</code><strong>ACK 后记录明明有数据，分析却显示没有新帧</strong><small>记录与分析</small></summary><dl><dt>原因与线索</dt><dd>CSV 列顺序或名称变化后，按固定列号读取可能误用另一个字段。</dd><dt>处理方法</dt><dd>按列名解析，核对格式版本和必需字段，缺少字段时报告具体列名。</dd><dt>怎样核对</dt><dd>比较原始首末行、时间戳和包序号。对同一测试文件换列顺序，检查分析结果保持一致。</dd></dl><a href="#X14">定位到本条 #X14</a></details>
+</main>
+<script>
+const q=document.querySelector("#q"), topic=document.querySelector("#topic")
+const cards=[...document.querySelectorAll("details")]
+function filter(){
+  const words=q.value.toLowerCase().trim().split(/\s+/)
+  let n=0
+  for(const card of cards){
+    const text=[card.id,card.dataset.stage,card.dataset.keywords,card.textContent].join(" ").toLowerCase()
+    card.hidden=Boolean(topic.value && topic.value!==card.dataset.stage) || !words.every(word=>text.includes(word))
+    if(!card.hidden)n++
+  }
+  document.querySelector("#count").textContent=n+" / "+cards.length+" 条"
+  document.querySelector("#empty").hidden=n!==0
+}
+function reset(){
+  q.value=topic.value=""
+  filter()
+}
+function locate(){
+  const selected=cards.find(card=>card.id===location.hash.slice(1))
+  if(!selected)return
+  if(selected.hidden)reset()
+  selected.open=true
+  selected.scrollIntoView()
+}
+q.addEventListener("input",filter)
+topic.addEventListener("change",filter)
+document.querySelector("#clear").addEventListener("click",()=>{reset();q.focus()})
+window.addEventListener("hashchange",locate)
+filter()
+if(!location.hash && cards.length)cards[0].open=true
+locate()
+</script>
+</html>

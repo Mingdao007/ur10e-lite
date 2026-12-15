@@ -1,0 +1,126 @@
+# The host sends ASCII30 over a new reverse connection for every Play.
+# Packed word = 4*mode + 40*session_command + 160*kind (both legacy flags zero).
+def light_clock():
+  local stamp = time(0)
+  return stamp.sec + stamp.nanosec / 1000000000.0
+end
+
+def light_echo(seq, epoch, ordinal, state, token, reason, consumed, kind):
+  write_output_integer_register(24, epoch)
+  write_output_integer_register(25, ordinal)
+  write_output_integer_register(26, state)
+  write_output_integer_register(27, token)
+  write_output_integer_register(28, reason)
+  write_output_integer_register(29, consumed)
+  write_output_integer_register(30, kind)
+  write_output_integer_register(31, 0)
+  local torque = get_joint_torques()
+  write_output_float_register(46, seq)
+  write_output_float_register(40, torque[0])
+  write_output_float_register(41, torque[1])
+  write_output_float_register(42, torque[2])
+  write_output_float_register(43, torque[3])
+  write_output_float_register(44, torque[4])
+  write_output_float_register(45, torque[5])
+  write_output_float_register(47, seq)
+  write_output_float_register(24, seq)
+end
+
+def light_session():
+  local seq = 0
+  local consumed = 0
+  local epoch = 0
+  local ordinal = 0
+  local token = 0
+  local kind = 0
+  local state = 78
+  local reason = 0
+  write_output_integer_register(32, 606006)
+  write_output_integer_register(33, 31)
+  write_output_integer_register(34, 618008)
+  local reg = 35
+  while reg <= 42:
+    write_output_integer_register(reg, 0)
+    reg = reg + 1
+  end
+  local connected = socket_open("@HOST_IPV4@", @REVERSE_PORT@, "native_packet_reverse")
+  # The host publishes the lease before listening. Latch once per Play.
+  local fresh = read_input_float_register(47)
+  local deadline = light_clock()
+  if not (fresh > 0 and fresh - fresh == 0):
+    reason = 61
+  else:
+    deadline = deadline + fresh
+    light_echo(seq, epoch, ordinal, state, token, reason, consumed, kind)
+  end
+  while connected and reason == 0:
+    # A nonpositive socket timeout would wait forever.
+    local remaining = deadline - light_clock()
+    if remaining <= 0:
+      reason = 43
+    else:
+      local raw = socket_read_ascii_float(30, "native_packet_reverse", remaining)
+      local received = light_clock()
+      if raw[0] != 30 or received >= deadline:
+        reason = 43
+      elif raw[5] > 0.5 or raw[25] == 456:
+        if state == 78:
+          epoch = raw[27]
+          consumed = raw[26]
+        end
+        seq = raw[23]
+        reason = 4
+      elif raw[23] != floor(raw[23]) or raw[27] != floor(raw[27]):
+        reason = 61
+      elif raw[23] <= seq:
+        # Never replay a velocity or renew the lease on an old packet.
+        sync()
+      elif raw[24] != 606 or raw[20] != 1 or raw[27] <= 0 or (epoch != 0 and raw[27] != epoch):
+        reason = 61
+      elif state == 78 and raw[25] == 0 and raw[26] == 0:
+        epoch = raw[27]
+        seq = raw[23]
+        deadline = received + fresh
+        light_echo(seq, 0, 0, state, 0, 0, 0, 0)
+        sync()
+      else:
+        # Only ARM may advance the session. Baseline HOLD must match it.
+        if epoch == 0 or raw[28] != 1 or raw[29] <= 0:
+          reason = 61
+        elif raw[26] != floor(raw[26]) or raw[29] != floor(raw[29]):
+          reason = 61
+        elif state == 78 and raw[25] == 364 and raw[26] > consumed:
+          consumed = raw[26]
+          ordinal = raw[28]
+          token = raw[29]
+          kind = 2
+          state = 21
+        elif state != 21 or raw[25] != 324 or raw[26] != consumed or raw[29] != token:
+          reason = 61
+        end
+        local dt = get_steptime()
+        if reason == 0:
+          if not (raw[3] > 0 and raw[3] <= 1):
+            reason = 41
+          elif dt <= 0 or dt >= fresh:
+            reason = 46
+          else:
+            seq = raw[23]
+            deadline = received + fresh
+            write_output_integer_register(38, floor(seq))
+            speedj([raw[14], raw[15], raw[16], raw[17], raw[18], raw[19]], @SPEED_ACCEL_RAD_S2@, dt * raw[3])
+            light_echo(seq, epoch, ordinal, state, token, 0, consumed, kind)
+          end
+        end
+      end
+    end
+  end
+  if not connected:
+    reason = 43
+  end
+  stopj(@STOP_DECEL_RAD_S2@)
+  light_echo(seq, epoch, ordinal, 90, token, reason, consumed, kind)
+  socket_close("native_packet_reverse")
+end
+
+light_session()

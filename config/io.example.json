@@ -1,0 +1,6 @@
+{
+  "host": "",
+  "port": 30004,
+  "frequency_hz": 125,
+  "count": 125
+}

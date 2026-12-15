@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex App UR10e Lite"
+  short_description: "在 Codex 离线排查 UR10e 通信、标定、力数据与回放问题"
+  default_prompt: "使用 $codex-app-ur10e-lite 分析现有记录，找出请求与实际运动最早分歧的时刻并标明证据。"
